@@ -342,11 +342,7 @@ body.cart-pad { padding-bottom: 90px; }
 #doces-bolos-bolo-recheado .item:active, #doces-bolos-bolo-piscininha .item:active, #doces-bolos-bolo-vulcao .item:active { transform: scale(.985); }
 .it-naked { display: block; font: 600 11px var(--body, sans-serif); color: #009176; text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
 .it-hint { display: block; font-size: 12px; color: #6A6358; margin-top: 4px; }
-.flav-foto { width: 100%; aspect-ratio: 16/10; border-radius: 16px; overflow: hidden; background: #EFE3D2; margin: 6px 0 12px; }
-.flav-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.flav-foto.sem-foto { display: none; }
 .flav-desc { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: #1e1e1e; }
-.flav-foto-nota { margin: -8px 0 14px; font-size: 11.5px; color: #6A6358; }
 
 </style>
 <button class="cart-bar" id="cartBar" type="button" aria-label="Ver meu pedido"><span><span id="cbN">0 itens</span><br><b id="cbT">R$ 0,00</b></span><span class="go">Ver pedido</span></button>
@@ -373,8 +369,6 @@ body.cart-pad { padding-bottom: 90px; }
 <div class="cart-ov" id="flavOv"></div>
 <div class="cart-sheet" id="flavSheet" role="dialog" aria-modal="true" aria-labelledby="flavNome">
   <div class="cs-head"><h3 id="flavNome"></h3><button class="cs-x" id="flavX" type="button" aria-label="Fechar">×</button></div>
-  <div class="flav-foto" id="flavFotoBox"><img id="flavImg" src="" alt=""></div>
-  <p class="flav-foto-nota">Foto ilustrativa do tipo de bolo.</p>
   <p class="flav-desc" id="flavDesc"></p>
   <div class="add-tam" id="flavTamBox" role="group"></div>
   <p class="add-nota" id="flavNota" role="status" hidden></p>
@@ -407,7 +401,7 @@ body.cart-pad { padding-bottom: 90px; }
     'Quiches': { order: ['750g', '1.5kg', '2.5kg', 'combinar'], tam: { '750g': 0.75, '1.5kg': 1.5, '2.5kg': 2.5 }, big: { '750g': '750 g', '1.5kg': '1,5 kg', '2.5kg': '2,5 kg', combinar: 'Outro tamanho' }, tamR: { '750g': ['aprox. 5 a 6 fatias'], '1.5kg': ['aprox. 10 a 12 fatias'], '2.5kg': ['aprox. 17 a 20 fatias'], combinar: ['a combinar pelo WhatsApp'] } }
   };
   function parensTxt(grupo, t) { var l0 = GRUPOS_FIXOS[grupo].tamR[t][0]; return grupo === 'Bolo Recheado' ? 'forma ' + l0 : l0; }
-  var PRECO_OVERRIDES = { 'Bolo Vulcão|Ninho|P': 39.90 };
+  var PRECO_OVERRIDES = { 'Bolo Vulcão|Ninho|P': 39.90, 'Bolo Vulcão|Chocolate|P': 34.90, 'Bolo Vulcão|Cenoura|P': 34.90 };
   function precoTam(grupo, nome, t, precoKg) {
     if (t === 'combinar') return null;
     var key = grupo + '|' + nome + '|' + t;
@@ -544,9 +538,6 @@ body.cart-pad { padding-bottom: 90px; }
     var fxg2 = GRUPOS_FIXOS[grupo];
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
-    var img = document.getElementById('flavImg');
-    img.src = imgSrc || ''; img.alt = nome;
-    document.getElementById('flavFotoBox').classList.toggle('sem-foto', !imgSrc);
     var tamBox2 = document.getElementById('flavTamBox');
     tamBox2.innerHTML = ''; tamBox2.classList.remove('falta');
     tamBox2.setAttribute('aria-label', 'Escolha o tamanho de ' + nome);
