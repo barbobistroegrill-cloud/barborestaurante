@@ -36,9 +36,8 @@ a { color: var(--link); }
 .topo { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--topo); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 10px; }
 .topo img { height: 40px; width: auto; display: block; }
-.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to right, black calc(100% - 22px), transparent); -webkit-mask-image: linear-gradient(to right, black calc(100% - 22px), transparent); }
-.tabs::-webkit-scrollbar { display: none; height: 0; }
-.tabs a { font: 600 13px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
+.tabs { display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.tabs a { font: 600 13px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 999px; white-space: nowrap; flex: 1 1 0; text-align: center; }
 .tabs a[aria-current="page"] { background: var(--verde); color: var(--creme); }
 .tabs a:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 
@@ -134,7 +133,7 @@ a { color: var(--link); }
   .faixa h2 { font-size: 38px; }
   .grp-head h3 { font-size: 29px; }
   .topo img { height: 32px; }
-  .tabs a { padding: 7px 10px; letter-spacing: .08em; }
+  .tabs a { padding: 7px 5px; letter-spacing: .04em; font-size: 11px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .t-amber { background: #FCEBC4; color: #8A5A00; } .t-green { background: #DCF1EB; color: #00664F; } .t-orange { background: #FBE1D8; color: #B23A17; } .t-blue { background: #E3EEF9; color: #2D5F91; } .t-neutral { background: var(--surface-2); color: var(--muted); } .tabs a { color: var(--muted); } .destaque.veja { background: var(--surface); }
