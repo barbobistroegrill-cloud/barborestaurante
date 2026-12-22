@@ -42,7 +42,7 @@ a { color: var(--link); }
 .topo { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--topo); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 10px; }
 .topo img { height: 40px; width: auto; display: block; }
-.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to right, black calc(100% - 22px), transparent); -webkit-mask-image: linear-gradient(to right, black calc(100% - 22px), transparent); }
 .tabs::-webkit-scrollbar { display: none; height: 0; }
 .tabs a { font: 600 13px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
 .tabs a[aria-current="page"] { background: var(--verde); color: var(--creme); }
