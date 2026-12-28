@@ -570,7 +570,7 @@ body.cart-pad { padding-bottom: 90px; }
     }
     if (useSheet) {
       a.tabIndex = 0; a.setAttribute('role', 'button');
-      if (!a.dataset.desc) {
+      if (!a.querySelector('.it-desc')) {
         var hintU = document.createElement('span'); hintU.className = 'it-hint'; hintU.textContent = 'toque para ver e adicionar';
         var h4elU = a.querySelector('.it-nome');
         if (h4elU) h4elU.insertAdjacentElement('afterend', hintU);
@@ -582,7 +582,7 @@ body.cart-pad { padding-bottom: 90px; }
     }
     if (estI && !temOpc) {
       a.tabIndex = 0; a.setAttribute('role', 'button');
-      if (!a.dataset.desc) {
+      if (!a.querySelector('.it-desc')) {
         var hintT = document.createElement('span'); hintT.className = 'it-hint'; hintT.textContent = 'toque para ver e adicionar';
         var h4elT = a.querySelector('.it-nome');
         if (h4elT) h4elT.insertAdjacentElement('afterend', hintT);
@@ -607,9 +607,11 @@ body.cart-pad { padding-bottom: 90px; }
     }
     if (sabores.length > 1) {
       a.tabIndex = 0; a.setAttribute('role', 'button');
-      var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
-      var h4el = a.querySelector('.it-nome');
-      if (h4el) h4el.insertAdjacentElement('afterend', hint);
+      if (!a.querySelector('.it-desc')) {
+        var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
+        var h4el = a.querySelector('.it-nome');
+        if (h4el) h4el.insertAdjacentElement('afterend', hint);
+      }
       var descHtml = a.querySelector('.it-desc') ? a.querySelector('.it-desc').innerHTML : '';
       var abrir2 = (estI && temOpc) ? function () { abrirOpcTam(grupo, nome, un, sabores, precoKg, rot, descHtml, a.dataset.img || ''); } : function () { abrirOpc(grupo, nome, un, sabores, precoMap, precoKg, rot, descHtml, a.dataset.img || ''); };
       a.addEventListener('click', abrir2);
@@ -617,9 +619,11 @@ body.cart-pad { padding-bottom: 90px; }
       return;
     }
     a.tabIndex = 0; a.setAttribute('role', 'button');
-    var hintS = document.createElement('span'); hintS.className = 'it-hint'; hintS.textContent = 'toque para ver e adicionar';
-    var h4elS = a.querySelector('.it-nome');
-    if (h4elS) h4elS.insertAdjacentElement('afterend', hintS);
+    if (!a.querySelector('.it-desc')) {
+      var hintS = document.createElement('span'); hintS.className = 'it-hint'; hintS.textContent = 'toque para ver e adicionar';
+      var h4elS = a.querySelector('.it-nome');
+      if (h4elS) h4elS.insertAdjacentElement('afterend', hintS);
+    }
     var descHtmlS = a.querySelector('.it-desc') ? a.querySelector('.it-desc').innerHTML : '';
     var sabS = sabores[0] || '';
     var abrir3 = function () { abrirSimples(grupo, nome, un, precoKg, sabS, sabores, rot, m100, descHtmlS, a.dataset.img || ''); };

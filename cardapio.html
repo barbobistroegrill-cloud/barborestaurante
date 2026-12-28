@@ -550,9 +550,11 @@ body.cart-pad { padding-bottom: 90px; }
       var descEl = a.querySelector('.it-desc');
       var desc = descEl ? descEl.innerHTML : '';
       a.tabIndex = 0; a.setAttribute('role', 'button');
-      var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
-      var h4el = a.querySelector('.it-nome');
-      if (h4el) h4el.insertAdjacentElement('afterend', hint);
+      if (!descEl) {
+        var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
+        var h4el = a.querySelector('.it-nome');
+        if (h4el) h4el.insertAdjacentElement('afterend', hint);
+      }
       var abrirEsse = function () { abrirItem(linha, desc, mostrarCarrinho); };
       a.addEventListener('click', abrirEsse);
       a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEsse(); } });
