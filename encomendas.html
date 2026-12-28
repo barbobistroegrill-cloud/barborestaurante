@@ -145,7 +145,15 @@ a { color: var(--link); }
   .faixa h2 { font-size: 38px; }
   .grp-head h3 { font-size: 29px; }
   .topo img { height: 32px; }
-  .tabs a { padding: 7px 5px; letter-spacing: .04em; font-size: 11px; }
+  .topo .wrap { gap: 6px; }
+  .tabs { gap: 1px; padding: 1px; }
+  .tabs a { padding: 7px 2px; letter-spacing: .01em; font-size: 9.5px; }
+}
+@media (max-width: 340px) {
+  .topo img { height: 26px; }
+  .topo .wrap { gap: 4px; }
+  .tabs { gap: 1px; padding: 1px; }
+  .tabs a { padding: 6px 1.5px; letter-spacing: 0; font-size: 9px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .t-amber { background: #FCEBC4; color: #8A5A00; } .t-green { background: #DCF1EB; color: #00664F; } .t-orange { background: #FBE1D8; color: #B23A17; } .t-blue { background: #E3EEF9; color: #2D5F91; } .t-neutral { background: var(--surface-2); color: var(--muted); } .tabs a { color: var(--muted); } .destaque.veja { background: var(--surface); }
