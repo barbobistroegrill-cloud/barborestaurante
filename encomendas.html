@@ -471,8 +471,8 @@ body.cart-pad { padding-bottom: 90px; }
     if (a.closest('#salgados-salgados')) grupo = 'Salgados';
     var fxg = GRUPOS_FIXOS[grupo];
     var rech = !!fxg;
-    var estI = !rech && !!(a.closest('#doces-bolos') || a.closest('#salgados-tortas') || (a.closest('#doces-sobremesas') && un === 'kg'));
-    var useSheet = (grupo === 'Bolo Recheado' || grupo === 'Bolo Piscininha' || grupo === 'Bolo Vulcão');
+    var estI = !rech && !!(a.closest('#doces-bolos') || a.closest('#salgados-tortas') || a.closest('#pg-pratos') || (a.closest('#doces-sobremesas') && un === 'kg'));
+    var useSheet = !!fxg;
     var precoKg = num(pr.textContent), tamEsc = '', tamBox = null;
     if (fxg) {
       var pe = a.querySelector('.preco');
@@ -500,27 +500,21 @@ body.cart-pad { padding-bottom: 90px; }
     else if (estI && !temOpc) {
       var peE = a.querySelector('.preco');
       peE.innerHTML = '<small class="apd">a partir de</small><small>R$</small><b>' + (precoKg * TAM_EST_PESO[TAM_EST_ORDER[0]]).toFixed(2).replace('.', ',') + '</b>';
-      tamBox = document.createElement('div');
-      tamBox.className = 'add-tam'; tamBox.setAttribute('role', 'group'); tamBox.setAttribute('aria-label', 'Escolha o tamanho aproximado de ' + nome);
-      tamBox.style.gridTemplateColumns = 'repeat(' + tamCols(TAM_EST_ORDER.length) + ', 1fr)';
-      TAM_EST_ORDER.forEach(function (t) {
-        var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
-        var peso = TAM_EST_PESO[t];
-        var pvCard = precoKg * peso;
-        tb.innerHTML = '<b>aprox. ' + TAM_EST_BIG[t] + '</b><strong>aprox. ' + brl(pvCard) + '</strong>';
-        tb.addEventListener('click', function () {
-          tamEsc = t; tamBox.classList.remove('falta');
-          tamBox.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === tb ? 'true' : 'false'); });
-          var n0 = foot.querySelector('.add-nota'); if (n0 && n0.dataset.t === 'tam') n0.remove();
-        });
-        tamBox.appendChild(tb);
-      });
-      foot.appendChild(tamBox);
     }
     if (useSheet) {
       var abrir1 = function () { abrirFlav(grupo, nome, precoKg, a.dataset.desc || '', a.dataset.img || ''); };
       a.addEventListener('click', abrir1);
       a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir1(); } });
+      return;
+    }
+    if (estI && !temOpc) {
+      a.tabIndex = 0; a.setAttribute('role', 'button');
+      var hintT = document.createElement('span'); hintT.className = 'it-hint'; hintT.textContent = 'toque para ver e adicionar';
+      var h4elT = a.querySelector('.it-nome');
+      if (h4elT) h4elT.insertAdjacentElement('afterend', hintT);
+      var abrirT = function () { abrirTamEst(grupo, nome, precoKg, un, a.dataset.desc || '', a.dataset.img || ''); };
+      a.addEventListener('click', abrirT);
+      a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirT(); } });
       return;
     }
     var m100 = !!(a.closest('#doces-docinhos') || (a.closest('#salgados-salgados') && !/p[ãa]o de queijo|sandu[íi]che natural/i.test(nome)));
@@ -611,6 +605,31 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function fecharFlav() { flavOv.classList.remove('on'); flavSheet.classList.remove('on'); }
+  function abrirTamEst(grupo, nome, precoKg, un, desc, imgSrc) {
+    document.getElementById('flavNome').textContent = nome;
+    document.getElementById('flavDesc').innerHTML = desc || '';
+    var fotoBox = document.getElementById('flavFotoBox'), imgEl = document.getElementById('flavImg');
+    if (imgSrc) { imgEl.src = imgSrc; imgEl.alt = nome; fotoBox.hidden = false; } else { imgEl.src = ''; fotoBox.hidden = true; }
+    var tamBox2 = document.getElementById('flavTamBox');
+    tamBox2.innerHTML = ''; tamBox2.classList.remove('falta');
+    tamBox2.setAttribute('aria-label', 'Escolha o tamanho aproximado de ' + nome);
+    tamBox2.style.gridTemplateColumns = 'repeat(' + tamCols(TAM_EST_ORDER.length) + ', 1fr)';
+    flavCurrent = { mode: 'tamest', grupo: grupo, nome: nome, un: un, preco: precoKg, tam: '' };
+    TAM_EST_ORDER.forEach(function (t) {
+      var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
+      var peso = TAM_EST_PESO[t];
+      var pvCard = precoKg * peso;
+      tb.innerHTML = '<b>aprox. ' + TAM_EST_BIG[t] + '</b><strong>aprox. ' + brl(pvCard) + '</strong>';
+      tb.addEventListener('click', function () {
+        flavCurrent.tam = t; tamBox2.classList.remove('falta');
+        tamBox2.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === tb ? 'true' : 'false'); });
+        document.getElementById('flavNota').hidden = true;
+      });
+      tamBox2.appendChild(tb);
+    });
+    document.getElementById('flavNota').hidden = true;
+    flavOv.classList.add('on'); flavSheet.classList.add('on');
+  }
   function abrirOpc(grupo, nome, un, sabores, precoMap, precoKg, rot, desc, imgSrc) {
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
@@ -730,6 +749,25 @@ body.cart-pad { padding-bottom: 90px; }
       var btn2 = document.getElementById('flavAdd');
       btn2.textContent = '\u2713 Adicionado'; btn2.classList.add('ok');
       setTimeout(function () { btn2.textContent = '+ Adicionar ao pedido'; btn2.classList.remove('ok'); }, 1200);
+      return;
+    }
+    if (flavCurrent.mode === 'tamest') {
+      if (!flavCurrent.tam) {
+        document.getElementById('flavTamBox').classList.add('falta');
+        var nt4 = document.getElementById('flavNota'); nt4.hidden = false; nt4.textContent = 'Escolha o tamanho antes de adicionar.';
+        return;
+      }
+      var g4 = flavCurrent.grupo, n4 = flavCurrent.nome, u4 = flavCurrent.un, t4 = flavCurrent.tam;
+      var peso4 = TAM_EST_PESO[t4];
+      var id4 = g4 + '|' + n4 + '||' + t4;
+      var ex4 = cart.filter(function (l) { return l.id === id4; })[0];
+      if (ex4) ex4.q = passo(ex4, 1);
+      else cart.push({ id: id4, nome: n4, grupo: g4, un: u4, preco: flavCurrent.preco, precos: null, q: 1, sab: '', sabores: [], rot: 'o sabor', m100: false, est: true, tam: '', pesoTam: peso4, pesoTamLabel: 'aprox. ' + TAM_EST_BIG[t4] });
+      save(); render();
+      fecharFlav();
+      var btn4 = document.getElementById('flavAdd');
+      btn4.textContent = '✓ Adicionado'; btn4.classList.add('ok');
+      setTimeout(function () { btn4.textContent = '+ Adicionar ao pedido'; btn4.classList.remove('ok'); }, 1200);
       return;
     }
     if (!flavCurrent.tam) {
