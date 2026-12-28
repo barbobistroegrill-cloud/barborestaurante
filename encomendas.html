@@ -410,6 +410,7 @@ body.cart-pad { padding-bottom: 90px; }
   var TAM_EST_BIG = { '1.5kg': '1,5 kg', '2.5kg': '2,5 kg' };
   function parensTxt(grupo, t) { var l0 = GRUPOS_FIXOS[grupo].tamR[t][0]; return grupo === 'Bolo Recheado' ? 'forma ' + l0 : l0; }
   var PRECO_OVERRIDES = { 'Bolo Vulcão|Ninho|P': 39.90, 'Bolo Vulcão|Chocolate|P': 34.90, 'Bolo Vulcão|Cenoura|P': 34.90, 'Salada de Frutas|Salada de Frutas|200g': 10.90, 'Salada de Frutas|Salada de Frutas|450g': 21.90 };
+  function tamCols(n) { return n === 4 ? 2 : n; }
   function precoTam(grupo, nome, t, precoKg) {
     if (t === 'combinar') return null;
     var key = grupo + '|' + nome + '|' + t;
@@ -480,6 +481,7 @@ body.cart-pad { padding-bottom: 90px; }
       if (!useSheet) {
         tamBox = document.createElement('div');
         tamBox.className = 'add-tam'; tamBox.setAttribute('role', 'group'); tamBox.setAttribute('aria-label', 'Escolha o tamanho de ' + nome);
+        tamBox.style.gridTemplateColumns = 'repeat(' + tamCols(fxg.order.length) + ', 1fr)';
         fxg.order.forEach(function (t) {
           var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
           var linhas = fxg.tamR[t];
@@ -500,6 +502,7 @@ body.cart-pad { padding-bottom: 90px; }
       peE.innerHTML = '<small class="apd">a partir de</small><small>R$</small><b>' + (precoKg * TAM_EST_PESO[TAM_EST_ORDER[0]]).toFixed(2).replace('.', ',') + '</b>';
       tamBox = document.createElement('div');
       tamBox.className = 'add-tam'; tamBox.setAttribute('role', 'group'); tamBox.setAttribute('aria-label', 'Escolha o tamanho aproximado de ' + nome);
+      tamBox.style.gridTemplateColumns = 'repeat(' + tamCols(TAM_EST_ORDER.length) + ', 1fr)';
       TAM_EST_ORDER.forEach(function (t) {
         var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
         var peso = TAM_EST_PESO[t];
@@ -590,6 +593,7 @@ body.cart-pad { padding-bottom: 90px; }
     var tamBox2 = document.getElementById('flavTamBox');
     tamBox2.innerHTML = ''; tamBox2.classList.remove('falta');
     tamBox2.setAttribute('aria-label', 'Escolha o tamanho de ' + nome);
+    tamBox2.style.gridTemplateColumns = 'repeat(' + tamCols(fxg2.order.length) + ', 1fr)';
     flavCurrent = { grupo: grupo, nome: nome, precoKg: precoKg, tam: '' };
     fxg2.order.forEach(function (t) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
@@ -620,6 +624,7 @@ body.cart-pad { padding-bottom: 90px; }
     var box = document.getElementById('flavTamBox');
     box.innerHTML = ''; box.classList.remove('falta');
     box.setAttribute('aria-label', 'Escolha ' + rot + ' de ' + nome);
+    box.style.gridTemplateColumns = 'repeat(' + tamCols(sabores.length) + ', 1fr)';
     flavCurrent = { mode: 'sab', grupo: grupo, nome: nome, un: un, sab: '', sabores: sabores, precos: precoMap || null, preco: precoKg, rot: rot };
     sabores.forEach(function (s) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
@@ -652,6 +657,7 @@ body.cart-pad { padding-bottom: 90px; }
     var labSab = document.createElement('p'); labSab.className = 'add-tam-label'; labSab.textContent = 'Escolha ' + rot + ':';
     box.appendChild(labSab);
     var grpSab = document.createElement('div'); grpSab.className = 'add-tam'; grpSab.setAttribute('role', 'group');
+    grpSab.style.gridTemplateColumns = 'repeat(' + tamCols(sabores.length) + ', 1fr)';
     sabores.forEach(function (s) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
       tb.innerHTML = '<b>' + s + '</b>';
@@ -666,6 +672,7 @@ body.cart-pad { padding-bottom: 90px; }
     var labTam = document.createElement('p'); labTam.className = 'add-tam-label'; labTam.textContent = 'Escolha o tamanho aproximado:';
     box.appendChild(labTam);
     var grpTam = document.createElement('div'); grpTam.className = 'add-tam'; grpTam.setAttribute('role', 'group');
+    grpTam.style.gridTemplateColumns = 'repeat(' + tamCols(TAM_EST_ORDER.length) + ', 1fr)';
     TAM_EST_ORDER.forEach(function (t) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
       var peso = TAM_EST_PESO[t];
