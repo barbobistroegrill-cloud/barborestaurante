@@ -372,9 +372,14 @@ body.cart-pad { padding-bottom: 90px; }
 .flav-cart-mini { margin-top: 16px; border-top: 1px solid #E6DCC8; padding-top: 14px; }
 .flav-cart-mini h4 { margin: 0 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: #6A6358; }
 .flav-cart-mini ul { list-style: none; margin: 0; padding: 0; }
-.flav-cart-mini li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; }
-.flav-cart-mini li.vazio { color: #6A6358; font-size: 13px; }
-.flav-cart-mini li.tot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #E6DCC8; font-weight: 700; font-size: 14px; }
+.flav-cart-mini li { padding: 8px 0; border-bottom: 1px solid #F0E9D8; }
+.flav-cart-mini li.vazio { border-bottom: 0; color: #6A6358; font-size: 13px; padding: 4px 0; }
+.flav-cart-mini .fcm-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 6px; }
+.flav-cart-mini .fcm-ctrl { display: flex; align-items: center; gap: 10px; }
+.flav-cart-mini .fcm-ctrl .cs-step button { width: 30px; height: 28px; font-size: 16px; }
+.flav-cart-mini .fcm-ctrl .cs-step span { min-width: 26px; font-size: 13px; }
+.flav-cart-mini .fcm-ctrl .cs-rm { margin-left: 0; font-size: 12px; }
+.flav-cart-mini li.tot { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 8px; border-top: 1px dashed #E6DCC8; border-bottom: 0; font-weight: 700; font-size: 14px; }
 </style>
 <button class="cart-bar" id="cartBar" type="button" aria-label="Ver meu pedido"><span><span id="cbN">0 itens</span><br><b id="cbT">R$ 0,00</b></span><span class="go">Ver pedido</span></button>
 <div class="cart-ov" id="cartOv"></div>
@@ -440,15 +445,25 @@ body.cart-pad { padding-bottom: 90px; }
       ul.innerHTML = '<li class="vazio">Seu pedido está vazio.</li>';
       return;
     }
-    cart.forEach(function (l) {
+    cart.forEach(function (l, i) {
       var li = document.createElement('li');
-      li.innerHTML = '<span>' + l.q + '× ' + l.nome + '</span><span>' + brl(l.preco * l.q) + '</span>';
+      li.innerHTML = '<div class="fcm-top"><span>' + l.nome + '</span><span>' + brl(l.preco * l.q) + '</span></div>' +
+        '<div class="fcm-ctrl"><span class="cs-step"><button type="button" data-a="-" data-i="' + i + '" aria-label="Diminuir">−</button><span>' + l.q + '</span><button type="button" data-a="+" data-i="' + i + '" aria-label="Aumentar">+</button></span>' +
+        '<button type="button" class="cs-rm" data-a="x" data-i="' + i + '">Remover</button></div>';
       ul.appendChild(li);
     });
     var tot = document.createElement('li'); tot.className = 'tot';
     tot.innerHTML = '<span>Total</span><span>' + brl(total()) + '</span>';
     ul.appendChild(tot);
   }
+  document.getElementById('flavCartMiniList').addEventListener('click', function (e) {
+    var t = e.target.closest('button[data-a]'); if (!t) return;
+    var i = +t.dataset.i, l = cart[i]; if (!l) return;
+    if (t.dataset.a === '+') l.q += 1;
+    if (t.dataset.a === '-') { l.q -= 1; if (l.q <= 0) cart.splice(i, 1); }
+    if (t.dataset.a === 'x') cart.splice(i, 1);
+    save(); render(); flavRenderMini();
+  });
   function abrirItem(linha, desc, mostrarCarrinho) {
     document.getElementById('flavOk').hidden = true;
     document.getElementById('flavDesc').hidden = false;
