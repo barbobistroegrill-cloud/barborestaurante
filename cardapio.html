@@ -359,6 +359,22 @@ body.cart-pad { padding-bottom: 90px; }
 .cs-modo label { min-width: 30%; padding: 11px 6px; font-size: 14px; }
 .cs-linha { display: flex; justify-content: space-between; margin: 6px 2px 0; font-size: 14px; color: #6A6358; }
 .cs-send[disabled] { background: #b9b2a6; cursor: not-allowed; }
+.it-hint { display: block; font-size: 12px; color: #6A6358; margin-top: 2px; }
+#pratos-executivos .item, #pratos-massas .item, #pratos-adicionais .item { cursor: pointer; }
+.flav-desc { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: #1e1e1e; }
+.flav-preco { margin: 0 0 14px; font: 400 26px/1 var(--display, sans-serif); color: #009176; }
+.flav-ok { margin-top: 16px; text-align: center; }
+.flav-ok-msg { margin: 0 0 14px; font: 700 15px var(--body, sans-serif); color: #009176; }
+.flav-ok-btns { display: flex; gap: 10px; }
+.flav-ok-btns button { flex: 1; margin: 0; }
+.flav-ok-continuar { padding: 14px; border: 1px solid #009176; border-radius: 999px; background: #fff; color: #009176; font: 700 14px var(--body, sans-serif); letter-spacing: .04em; cursor: pointer; }
+.flav-ok-btns .cs-send { margin-top: 0; }
+.flav-cart-mini { margin-top: 16px; border-top: 1px solid #E6DCC8; padding-top: 14px; }
+.flav-cart-mini h4 { margin: 0 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: #6A6358; }
+.flav-cart-mini ul { list-style: none; margin: 0; padding: 0; }
+.flav-cart-mini li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; }
+.flav-cart-mini li.vazio { color: #6A6358; font-size: 13px; }
+.flav-cart-mini li.tot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #E6DCC8; font-weight: 700; font-size: 14px; }
 </style>
 <button class="cart-bar" id="cartBar" type="button" aria-label="Ver meu pedido"><span><span id="cbN">0 itens</span><br><b id="cbT">R$ 0,00</b></span><span class="go">Ver pedido</span></button>
 <div class="cart-ov" id="cartOv"></div>
@@ -388,6 +404,24 @@ body.cart-pad { padding-bottom: 90px; }
     <button class="cs-send" id="csSend" type="button">Enviar pedido pelo WhatsApp</button>
   </div>
 </div>
+<div class="cart-ov" id="flavOv"></div>
+<div class="cart-sheet" id="flavSheet" role="dialog" aria-modal="true" aria-labelledby="flavNome">
+  <div class="cs-head"><h3 id="flavNome"></h3><button class="cs-x" id="flavX" type="button" aria-label="Fechar">×</button></div>
+  <p class="flav-desc" id="flavDesc"></p>
+  <p class="flav-preco" id="flavPreco"></p>
+  <button class="cs-send" id="flavAdd" type="button">+ Adicionar</button>
+  <div class="flav-ok" id="flavOk" hidden>
+    <p class="flav-ok-msg">✓ Item adicionado ao pedido.</p>
+    <div class="flav-ok-btns">
+      <button class="flav-ok-continuar" id="flavOkContinuar" type="button">Continuar comprando</button>
+      <button class="cs-send" id="flavOkCarrinho" type="button">Ver carrinho</button>
+    </div>
+  </div>
+  <div class="flav-cart-mini" id="flavCartMini" hidden>
+    <h4>Seu pedido até agora</h4>
+    <ul id="flavCartMiniList"></ul>
+  </div>
+</div>
 <script>
 (function () {
   var WA = '554130927053', KEY = 'barbo_almoco_v1', EMB = 5, MIN_ENT = 30, H_INI = 11, H_FIM = 14;
@@ -397,6 +431,55 @@ body.cart-pad { padding-bottom: 90px; }
   function num(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0; }
   function brl(v) { return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function modo() { return document.querySelector('input[name=csModo]:checked').value; }
+  var flavOv = document.getElementById('flavOv'), flavSheet = document.getElementById('flavSheet'), flavCurrent = null;
+  function fecharFlav() { flavOv.classList.remove('on'); flavSheet.classList.remove('on'); }
+  function flavRenderMini() {
+    var ul = document.getElementById('flavCartMiniList');
+    ul.innerHTML = '';
+    if (!cart.length) {
+      ul.innerHTML = '<li class="vazio">Seu pedido está vazio.</li>';
+      return;
+    }
+    cart.forEach(function (l) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span>' + l.q + '× ' + l.nome + '</span><span>' + brl(l.preco * l.q) + '</span>';
+      ul.appendChild(li);
+    });
+    var tot = document.createElement('li'); tot.className = 'tot';
+    tot.innerHTML = '<span>Total</span><span>' + brl(total()) + '</span>';
+    ul.appendChild(tot);
+  }
+  function abrirItem(linha, desc, mostrarCarrinho) {
+    document.getElementById('flavOk').hidden = true;
+    document.getElementById('flavDesc').hidden = false;
+    document.getElementById('flavPreco').hidden = false;
+    document.getElementById('flavAdd').hidden = false;
+    document.getElementById('flavNome').textContent = linha.nome;
+    document.getElementById('flavDesc').innerHTML = desc || '';
+    document.getElementById('flavPreco').textContent = brl(linha.preco) + (linha.prato ? ' / prato' : '');
+    document.getElementById('flavCartMini').hidden = !mostrarCarrinho;
+    if (mostrarCarrinho) flavRenderMini();
+    flavCurrent = linha;
+    flavOv.classList.add('on'); flavSheet.classList.add('on');
+  }
+  function mostrarConfirmacaoFlav() {
+    document.getElementById('flavDesc').hidden = true;
+    document.getElementById('flavPreco').hidden = true;
+    document.getElementById('flavAdd').hidden = true;
+    document.getElementById('flavOk').hidden = false;
+    if (!document.getElementById('flavCartMini').hidden) flavRenderMini();
+  }
+  document.getElementById('flavAdd').addEventListener('click', function () {
+    if (!flavCurrent) return;
+    var ex = cart.filter(function (l) { return l.id === flavCurrent.id; })[0];
+    if (ex) ex.q += 1; else cart.push(Object.assign({ q: 1 }, flavCurrent));
+    save(); render();
+    mostrarConfirmacaoFlav();
+  });
+  flavOv.addEventListener('click', fecharFlav);
+  document.getElementById('flavX').addEventListener('click', fecharFlav);
+  document.getElementById('flavOkContinuar').addEventListener('click', fecharFlav);
+  document.getElementById('flavOkCarrinho').addEventListener('click', function () { fecharFlav(); abrir(); });
   function addBtn(alvo, linha, sm) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'add-btn' + (sm ? ' sm' : ''); b.textContent = sm ? '+ Adicionar' : '+ Adicionar';
@@ -412,12 +495,22 @@ body.cart-pad { padding-bottom: 90px; }
   ['#pratos-executivos', '#pratos-massas', '#pratos-adicionais'].forEach(function (sel) {
     var sec = document.querySelector(sel); if (!sec) return;
     var prato = sel !== '#pratos-adicionais';
+    var mostrarCarrinho = sel === '#pratos-executivos';
     sec.querySelectorAll('article.item').forEach(function (a) {
       var foot = a.querySelector('.it-foot'), pr = a.querySelector('.preco b'); if (!foot || !pr) return;
       var nome = a.querySelector('.it-nome').textContent.trim();
       var g = a.closest('.grupo'), gh = g && g.querySelector('.grp-head h3');
       var grupo = gh ? gh.textContent.trim() : sec.querySelector('h2').textContent.trim();
-      addBtn(foot, { id: grupo + '|' + nome, nome: nome, grupo: grupo, preco: num(pr.textContent), prato: prato });
+      var linha = { id: grupo + '|' + nome, nome: nome, grupo: grupo, preco: num(pr.textContent), prato: prato };
+      var descEl = a.querySelector('.it-desc');
+      var desc = descEl ? descEl.innerHTML : '';
+      a.tabIndex = 0; a.setAttribute('role', 'button');
+      var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
+      var h4el = a.querySelector('.it-nome');
+      if (h4el) h4el.insertAdjacentElement('afterend', hint);
+      var abrirEsse = function () { abrirItem(linha, desc, mostrarCarrinho); };
+      a.addEventListener('click', abrirEsse);
+      a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEsse(); } });
     });
     sec.querySelectorAll('.addon li').forEach(function (li) {
       var n = li.querySelector('.addon-n'), pr = li.querySelector('.preco b'); if (!n || !pr) return;

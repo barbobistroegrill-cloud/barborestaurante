@@ -335,6 +335,12 @@ a { color: var(--link); }
 .cs-modo label { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px; border: 1px solid #E6DCC8; border-radius: 12px; background: #fff; font-weight: 600; cursor: pointer; }
 .cs-modo input { width: auto; accent-color: #009176; }
 .cs-send { width: 100%; margin-top: 18px; padding: 15px; border: 0; border-radius: 999px; background: #009176; color: #FBF6EC; font: 700 15px var(--body, sans-serif); letter-spacing: .04em; cursor: pointer; }
+.flav-ok { margin-top: 16px; text-align: center; }
+.flav-ok-msg { margin: 0 0 14px; font: 700 15px var(--body, sans-serif); color: #009176; }
+.flav-ok-btns { display: flex; gap: 10px; }
+.flav-ok-btns button { flex: 1; margin: 0; }
+.flav-ok-continuar { padding: 14px; border: 1px solid #009176; border-radius: 999px; background: #fff; color: #009176; font: 700 14px var(--body, sans-serif); letter-spacing: .04em; cursor: pointer; }
+.flav-ok-btns .cs-send { margin-top: 0; }
 .cs-vazio { padding: 26px 4px; text-align: center; color: #6A6358; }
 body.cart-pad { padding-bottom: 90px; }
 #doces-bolos-bolo-recheado .item, #doces-bolos-bolo-piscininha .item, #doces-bolos-bolo-vulcao .item { cursor: pointer; transition: box-shadow .15s ease, transform .1s ease; }
@@ -376,6 +382,13 @@ body.cart-pad { padding-bottom: 90px; }
   <div class="add-tam" id="flavTamBox" role="group"></div>
   <p class="add-nota" id="flavNota" role="status" hidden></p>
   <button class="cs-send" id="flavAdd" type="button">+ Adicionar ao pedido</button>
+  <div class="flav-ok" id="flavOk" hidden>
+    <p class="flav-ok-msg">✓ Item adicionado ao pedido.</p>
+    <div class="flav-ok-btns">
+      <button class="flav-ok-continuar" id="flavOkContinuar" type="button">Continuar comprando</button>
+      <button class="cs-send" id="flavOkCarrinho" type="button">Ver carrinho</button>
+    </div>
+  </div>
 </div>
 <script>
 (function () {
@@ -502,6 +515,10 @@ body.cart-pad { padding-bottom: 90px; }
       peE.innerHTML = '<small class="apd">a partir de</small><small>R$</small><b>' + (precoKg * TAM_EST_PESO[TAM_EST_ORDER[0]]).toFixed(2).replace('.', ',') + '</b>';
     }
     if (useSheet) {
+      a.tabIndex = 0; a.setAttribute('role', 'button');
+      var hintU = document.createElement('span'); hintU.className = 'it-hint'; hintU.textContent = 'toque para ver e adicionar';
+      var h4elU = a.querySelector('.it-nome');
+      if (h4elU) h4elU.insertAdjacentElement('afterend', hintU);
       var abrir1 = function () { abrirFlav(grupo, nome, precoKg, a.dataset.desc || '', a.dataset.img || ''); };
       a.addEventListener('click', abrir1);
       a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir1(); } });
@@ -530,7 +547,6 @@ body.cart-pad { padding-bottom: 90px; }
       var pePrecoEl = a.querySelector('.preco'), unitHtml = unEl ? unEl.outerHTML : '<small>/kg</small>';
       pePrecoEl.innerHTML = (pmMin !== pmMax ? '<small class="apd">a partir de</small>' : '') + '<small>R$</small><b>' + pmMin.toFixed(2).replace('.', ',') + '</b>' + unitHtml;
     }
-    var escolha = null;
     if (sabores.length > 1) {
       a.tabIndex = 0; a.setAttribute('role', 'button');
       var hint = document.createElement('span'); hint.className = 'it-hint'; hint.textContent = 'toque para ver e adicionar';
@@ -542,43 +558,45 @@ body.cart-pad { padding-bottom: 90px; }
       a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir2(); } });
       return;
     }
-    var precisaTam = rech || estI;
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'add-btn'; b.textContent = '+ Adicionar';
-    b.addEventListener('click', function () {
-      var sab = escolha ? escolha.value : (sabores[0] || '');
-      if (precisaTam && !tamEsc) {
-        tamBox.classList.add('falta'); tamBox.querySelector('button').focus();
-        var nt = foot.querySelector('.add-nota');
-        if (!nt) { nt = document.createElement('p'); nt.className = 'add-nota'; nt.setAttribute('role', 'status'); foot.appendChild(nt); }
-        nt.dataset.t = 'tam'; nt.textContent = 'Escolha o tamanho antes de adicionar.';
-        return;
-      }
-      if (escolha && !sab) {
-        escolha.classList.add('falta'); escolha.focus();
-        var na = foot.querySelector('.add-nota');
-        if (!na) { na = document.createElement('p'); na.className = 'add-nota'; na.setAttribute('role', 'status'); foot.appendChild(na); }
-        na.dataset.t = 'opc'; na.textContent = 'Escolha ' + rot + ' antes de adicionar.';
-        return;
-      }
-      var tm = rech ? tamEsc : 'P';
-      var id = grupo + '|' + nome + '|' + sab + (rech ? '|' + tm : '') + (estI ? '|' + tamEsc : '');
-      var ex = cart.filter(function (l) { return l.id === id; })[0];
-      if (ex) ex.q = passo(ex, 1);
-      else cart.push({ id: id, nome: nome, grupo: grupo, un: un, preco: (precoMap && precoMap.hasOwnProperty(sab)) ? precoMap[sab] : precoKg, precos: precoMap || null, q: un === 'doce' ? 50 : (precisaTam ? 1 : (un === 'kg' ? 0.5 : 1)), sab: sab, sabores: sabores, rot: rot, m100: m100, est: estI, tam: rech ? tm : '', pesoTam: estI ? TAM_EST_PESO[tamEsc] : null, pesoTamLabel: estI ? ('aprox. ' + TAM_EST_BIG[tamEsc]) : null });
-      save(); render();
-      if (un === 'bolo' && !rech) {
-        var nota = foot.querySelector('.add-nota');
-        if (!nota) { nota = document.createElement('p'); nota.className = 'add-nota'; nota.setAttribute('role', 'status'); foot.appendChild(nota); }
-        nota.textContent = 'Tamanho P, aprox. ' + String(TAM.P).replace('.', ',') + ' kg: estimativa de ' + brl(precoKg * TAM.P) + '. Para trocar o tamanho, toque em Ver pedido.';
-      }
-      b.textContent = '✓ Adicionado'; b.classList.add('ok');
-      setTimeout(function () { b.textContent = '+ Adicionar'; b.classList.remove('ok'); }, 1200);
-    });
-    foot.appendChild(b);
+    a.tabIndex = 0; a.setAttribute('role', 'button');
+    var hintS = document.createElement('span'); hintS.className = 'it-hint'; hintS.textContent = 'toque para ver e adicionar';
+    var h4elS = a.querySelector('.it-nome');
+    if (h4elS) h4elS.insertAdjacentElement('afterend', hintS);
+    var descHtmlS = a.querySelector('.it-desc') ? a.querySelector('.it-desc').innerHTML : '';
+    var sabS = sabores[0] || '';
+    var abrir3 = function () { abrirSimples(grupo, nome, un, precoKg, sabS, sabores, rot, m100, descHtmlS, a.dataset.img || ''); };
+    a.addEventListener('click', abrir3);
+    a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir3(); } });
   });
   var flavOv = document.getElementById('flavOv'), flavSheet = document.getElementById('flavSheet'), flavCurrent = null;
+  function flavShowForm() {
+    document.getElementById('flavOk').hidden = true;
+    document.getElementById('flavDesc').hidden = false;
+    document.getElementById('flavAdd').hidden = false;
+    document.getElementById('flavTamBox').hidden = false;
+  }
+  function mostrarConfirmacao() {
+    document.getElementById('flavDesc').hidden = true;
+    document.getElementById('flavFotoBox').hidden = true;
+    document.getElementById('flavTamBox').hidden = true;
+    document.getElementById('flavNota').hidden = true;
+    document.getElementById('flavAdd').hidden = true;
+    document.getElementById('flavOk').hidden = false;
+  }
+  function abrirSimples(grupo, nome, un, precoKg, sab, sabores, rot, m100, desc, imgSrc) {
+    flavShowForm();
+    document.getElementById('flavNome').textContent = nome;
+    document.getElementById('flavDesc').innerHTML = desc || '';
+    var fotoBox = document.getElementById('flavFotoBox'), imgEl = document.getElementById('flavImg');
+    if (imgSrc) { imgEl.src = imgSrc; imgEl.alt = nome; fotoBox.hidden = false; } else { imgEl.src = ''; fotoBox.hidden = true; }
+    var tamBox2 = document.getElementById('flavTamBox');
+    tamBox2.innerHTML = ''; tamBox2.hidden = true; tamBox2.classList.remove('falta');
+    document.getElementById('flavNota').hidden = true;
+    flavCurrent = { mode: 'simples', grupo: grupo, nome: nome, un: un, preco: precoKg, sab: sab, sabores: sabores, rot: rot, m100: m100 };
+    flavOv.classList.add('on'); flavSheet.classList.add('on');
+  }
   function abrirFlav(grupo, nome, precoKg, desc, imgSrc) {
+    flavShowForm();
     var fxg2 = GRUPOS_FIXOS[grupo];
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
@@ -606,6 +624,7 @@ body.cart-pad { padding-bottom: 90px; }
   }
   function fecharFlav() { flavOv.classList.remove('on'); flavSheet.classList.remove('on'); }
   function abrirTamEst(grupo, nome, precoKg, un, desc, imgSrc) {
+    flavShowForm();
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var fotoBox = document.getElementById('flavFotoBox'), imgEl = document.getElementById('flavImg');
@@ -631,6 +650,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirOpc(grupo, nome, un, sabores, precoMap, precoKg, rot, desc, imgSrc) {
+    flavShowForm();
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var img = document.getElementById('flavImg');
@@ -660,6 +680,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirOpcTam(grupo, nome, un, sabores, precoKg, rot, desc, imgSrc) {
+    flavShowForm();
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var img = document.getElementById('flavImg');
@@ -710,6 +731,8 @@ body.cart-pad { padding-bottom: 90px; }
   }
   flavOv.addEventListener('click', fecharFlav);
   document.getElementById('flavX').addEventListener('click', fecharFlav);
+  document.getElementById('flavOkContinuar').addEventListener('click', fecharFlav);
+  document.getElementById('flavOkCarrinho').addEventListener('click', function () { fecharFlav(); abrir(); });
   document.getElementById('flavAdd').addEventListener('click', function () {
     if (!flavCurrent) return;
     if (flavCurrent.mode === 'opctam') {
@@ -726,10 +749,7 @@ body.cart-pad { padding-bottom: 90px; }
       if (ex3) ex3.q = passo(ex3, 1);
       else cart.push({ id: id3, nome: n3, grupo: g3, un: u3, preco: flavCurrent.preco, precos: null, q: 1, sab: s3, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: true, tam: '', pesoTam: peso3, pesoTamLabel: 'aprox. ' + TAM_EST_BIG[t3] });
       save(); render();
-      fecharFlav();
-      var btn3 = document.getElementById('flavAdd');
-      btn3.textContent = '\u2713 Adicionado'; btn3.classList.add('ok');
-      setTimeout(function () { btn3.textContent = '+ Adicionar ao pedido'; btn3.classList.remove('ok'); }, 1200);
+      mostrarConfirmacao();
       return;
     }
     if (flavCurrent.mode === 'sab') {
@@ -745,10 +765,7 @@ body.cart-pad { padding-bottom: 90px; }
       if (ex2) ex2.q = passo(ex2, 1);
       else cart.push({ id: id2, nome: n2, grupo: g2, un: u2, preco: precoFinal2, precos: flavCurrent.precos, q: (u2 === 'kg' ? 0.5 : 1), sab: s2, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: false, tam: '' });
       save(); render();
-      fecharFlav();
-      var btn2 = document.getElementById('flavAdd');
-      btn2.textContent = '\u2713 Adicionado'; btn2.classList.add('ok');
-      setTimeout(function () { btn2.textContent = '+ Adicionar ao pedido'; btn2.classList.remove('ok'); }, 1200);
+      mostrarConfirmacao();
       return;
     }
     if (flavCurrent.mode === 'tamest') {
@@ -764,10 +781,17 @@ body.cart-pad { padding-bottom: 90px; }
       if (ex4) ex4.q = passo(ex4, 1);
       else cart.push({ id: id4, nome: n4, grupo: g4, un: u4, preco: flavCurrent.preco, precos: null, q: 1, sab: '', sabores: [], rot: 'o sabor', m100: false, est: true, tam: '', pesoTam: peso4, pesoTamLabel: 'aprox. ' + TAM_EST_BIG[t4] });
       save(); render();
-      fecharFlav();
-      var btn4 = document.getElementById('flavAdd');
-      btn4.textContent = '✓ Adicionado'; btn4.classList.add('ok');
-      setTimeout(function () { btn4.textContent = '+ Adicionar ao pedido'; btn4.classList.remove('ok'); }, 1200);
+      mostrarConfirmacao();
+      return;
+    }
+    if (flavCurrent.mode === 'simples') {
+      var g5 = flavCurrent.grupo, n5 = flavCurrent.nome, u5 = flavCurrent.un, s5 = flavCurrent.sab || '';
+      var id5 = g5 + '|' + n5 + '|' + s5;
+      var ex5 = cart.filter(function (l) { return l.id === id5; })[0];
+      if (ex5) ex5.q = passo(ex5, 1);
+      else cart.push({ id: id5, nome: n5, grupo: g5, un: u5, preco: flavCurrent.preco, precos: null, q: u5 === 'doce' ? 50 : (u5 === 'kg' ? 0.5 : 1), sab: s5, sabores: flavCurrent.sabores || [], rot: flavCurrent.rot || 'o sabor', m100: !!flavCurrent.m100, est: false, tam: '' });
+      save(); render();
+      mostrarConfirmacao();
       return;
     }
     if (!flavCurrent.tam) {
@@ -781,10 +805,7 @@ body.cart-pad { padding-bottom: 90px; }
     if (ex) ex.q = passo(ex, 1);
     else cart.push({ id: id, nome: nome, grupo: grupo, un: 'bolo', preco: precoKg, q: 1, sab: '', sabores: [], rot: 'o sabor', m100: false, est: false, tam: tm });
     save(); render();
-    fecharFlav();
-    var btn = document.getElementById('flavAdd');
-    btn.textContent = '✓ Adicionado'; btn.classList.add('ok');
-    setTimeout(function () { btn.textContent = '+ Adicionar ao pedido'; btn.classList.remove('ok'); }, 1200);
+    mostrarConfirmacao();
   });
   var bar = document.getElementById('cartBar'), ov = document.getElementById('cartOv'), sh = document.getElementById('cartSheet');
   function total() { return cart.reduce(function (s, l) { return s + sub(l); }, 0); }
