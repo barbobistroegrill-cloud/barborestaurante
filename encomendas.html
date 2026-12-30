@@ -433,8 +433,8 @@ body.cart-pad { padding-bottom: 90px; }
   <div class="flav-foto" id="flavFotoBox" hidden><img id="flavImg" src="" alt=""></div>
   <p class="flav-desc" id="flavDesc"></p>
   <div class="add-tam" id="flavTamBox" role="group"></div>
-  <p class="add-nota" id="flavNota" role="status" hidden></p>
-  <div class="flav-qtd" id="flavQtdBox"><span class="flav-qtd-label">Quantidade</span><span class="cs-step"><button type="button" id="flavQtdMenos" aria-label="Diminuir quantidade">−</button><span id="flavQtdNum">1</span><button type="button" id="flavQtdMais" aria-label="Aumentar quantidade">+</button></span></div>
+    <p class="add-nota" id="flavNota" role="status" hidden></p>
+  <div class="flav-qtd" id="flavQtdBox"><span class="flav-qtd-label" id="flavQtdLabel">Quantidade</span><span class="cs-step"><button type="button" id="flavQtdMenos" aria-label="Diminuir quantidade">−</button><span id="flavQtdNum">1</span><button type="button" id="flavQtdMais" aria-label="Aumentar quantidade">+</button></span></div>
   <button class="cs-send" id="flavAdd" type="button">+ Adicionar ao pedido</button>
   <div class="flav-cart-mini" id="flavCartMini">
     <h4>Seu pedido até agora</h4>
@@ -454,20 +454,30 @@ body.cart-pad { padding-bottom: 90px; }
   var cart = [];
   try { cart = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { cart = []; }
   var flavQtd = 1;
-  function flavQtdSet(v) { flavQtd = Math.max(1, Math.min(20, v)); document.getElementById('flavQtdNum').textContent = String(flavQtd); }
+  var flavQtdKg = false; // true quando o item é vendido por kg sem tamanho fixo (minimo 300 g, passo 100 g)
+  function flavQtdSet(v) {
+    if (flavQtdKg) {
+      flavQtd = Math.max(0.3, Math.min(50, Math.round(v * 10) / 10));
+      document.getElementById('flavQtdNum').textContent = flavQtd < 1 ? (Math.round(flavQtd * 1000) + ' g') : (String(flavQtd).replace('.', ',') + ' kg');
+    } else {
+      flavQtd = Math.max(1, Math.min(20, v));
+      document.getElementById('flavQtdNum').textContent = String(flavQtd);
+    }
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function num(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0; }
   function brl(v) { return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function pesoTxt(kg) { return kg < 1 ? (Math.round(kg * 1000) + ' g') : (String(kg).replace('.', ',') + ' kg'); }
   function qtxt(l) {
     if (l.un === 'doce') return l.q + ' un';
     if (l.un === 'bolo') return l.q + (l.q === 1 ? ' bolo' : ' bolos');
     if (fixo(l)) return l.q + ' un';
-    if (l.pesoTam) return l.q + ' un';
+    if (l.pesoTam) return pesoTxt(l.pesoTam);
     if (l.un === 'kg') return String(l.q).replace('.', ',') + ' kg';
     if (l.un === 'cento') return Math.round(l.q * 100) + ' un';
     return l.q + ' un';
   }
-  var STEP = { kg: 0.5, cento: 0.5, un: 1, bolo: 1, doce: 25 };
+  var STEP = { kg: 0.1, cento: 0.5, un: 1, bolo: 1, doce: 25 };
   var TAM = { P: 1.6, M: 2.5, G: 3.5 }, MIN = 100;
   var TAMR = { P: ['15 cm', '8 a 10 fatias'], M: ['20 cm', '18 a 20 fatias'], G: ['24 cm', '28 a 30 fatias'] };
   var GRUPOS_FIXOS = {
@@ -497,7 +507,18 @@ body.cart-pad { padding-bottom: 90px; }
   function minFalta() { return 0; var s = cart.reduce(function (t, l) { return t + (l.m100 ? sub(l) : 0); }, 0); return s > 0 && s < MIN ? MIN - s : 0; }
   function cons(l) { return (l.un === 'doce' && l.q < 50) || l.tam === 'combinar'; }
   function passo(l, d) {
-    if (l.un !== 'doce') { var st = (fixo(l) || l.pesoTam) ? 1 : STEP[l.un]; return +(l.q + d * st).toFixed(2); }
+    if (l.pesoTam) {
+      var novoPeso = +(l.pesoTam + d * 0.1).toFixed(2);
+      if (novoPeso < 0.3) novoPeso = 0.3;
+      l.pesoTam = novoPeso;
+      return l.q;
+    }
+    if (l.un !== 'doce') {
+      var st = fixo(l) ? 1 : STEP[l.un];
+      var novo = +(l.q + d * st).toFixed(2);
+      if (l.un === 'kg' && !fixo(l) && novo < 0.3) novo = 0.3;
+      return novo;
+    }
     if (d > 0) return l.q < 50 ? l.q + 10 : l.q + 50;
     var q = l.q > 50 ? l.q - 50 : l.q - 10; return q < 10 ? 0 : q;
   }
@@ -665,17 +686,19 @@ body.cart-pad { padding-bottom: 90px; }
     if (t.dataset.a === 'x') cart.splice(i, 1);
     save(); render(); flavRenderMini();
   });
-  function flavShowForm() {
+  function flavShowForm(isKg) {
+    flavQtdKg = !!isKg;
     document.getElementById('flavOk').hidden = true;
     document.getElementById('flavDesc').hidden = false;
     document.getElementById('flavAdd').hidden = false;
     document.getElementById('flavTamBox').hidden = false;
     document.getElementById('flavQtdBox').hidden = false;
-    flavQtdSet(1);
+    document.getElementById('flavQtdLabel').textContent = flavQtdKg ? 'Peso' : 'Quantidade';
+    flavQtdSet(flavQtdKg ? 0.3 : 1);
     flavRenderMini();
   }
-  document.getElementById('flavQtdMenos').addEventListener('click', function () { flavQtdSet(flavQtd - 1); });
-  document.getElementById('flavQtdMais').addEventListener('click', function () { flavQtdSet(flavQtd + 1); });
+  document.getElementById('flavQtdMenos').addEventListener('click', function () { flavQtdSet(flavQtd - (flavQtdKg ? 0.1 : 1)); });
+  document.getElementById('flavQtdMais').addEventListener('click', function () { flavQtdSet(flavQtd + (flavQtdKg ? 0.1 : 1)); });
   function mostrarConfirmacao() {
     document.getElementById('flavDesc').hidden = true;
     document.getElementById('flavFotoBox').hidden = true;
@@ -686,7 +709,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavRenderMini();
   }
   function abrirSimples(grupo, nome, un, precoKg, sab, sabores, rot, m100, desc, imgSrc) {
-    flavShowForm();
+    flavShowForm(un === 'kg');
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var fotoBox = document.getElementById('flavFotoBox'), imgEl = document.getElementById('flavImg');
@@ -698,7 +721,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirFlav(grupo, nome, precoKg, desc, imgSrc) {
-    flavShowForm();
+    flavShowForm(false);
     var fxg2 = GRUPOS_FIXOS[grupo];
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
@@ -726,7 +749,7 @@ body.cart-pad { padding-bottom: 90px; }
   }
   function fecharFlav() { flavOv.classList.remove('on'); flavSheet.classList.remove('on'); }
   function abrirTamEst(grupo, nome, precoKg, un, desc, imgSrc) {
-    flavShowForm();
+    flavShowForm(false);
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var fotoBox = document.getElementById('flavFotoBox'), imgEl = document.getElementById('flavImg');
@@ -745,6 +768,8 @@ body.cart-pad { padding-bottom: 90px; }
         flavCurrent.tam = t; tamBox2.classList.remove('falta');
         tamBox2.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === tb ? 'true' : 'false'); });
         document.getElementById('flavNota').hidden = true;
+        flavQtdKg = true; flavQtdSet(peso);
+        document.getElementById('flavQtdLabel').textContent = 'Peso (pode ajustar de 100 em 100 g, mínimo 300 g)';
       });
       tamBox2.appendChild(tb);
     });
@@ -752,7 +777,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirOpc(grupo, nome, un, sabores, precoMap, precoKg, rot, desc, imgSrc) {
-    flavShowForm();
+    flavShowForm(un === 'kg');
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var img = document.getElementById('flavImg');
@@ -782,7 +807,7 @@ body.cart-pad { padding-bottom: 90px; }
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirOpcTam(grupo, nome, un, sabores, precoKg, rot, desc, imgSrc) {
-    flavShowForm();
+    flavShowForm(false);
     document.getElementById('flavNome').textContent = nome;
     document.getElementById('flavDesc').innerHTML = desc || '';
     var img = document.getElementById('flavImg');
@@ -824,6 +849,8 @@ body.cart-pad { padding-bottom: 90px; }
         flavCurrent.tam = t; grpTam.classList.remove('falta');
         grpTam.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === tb ? 'true' : 'false'); });
         document.getElementById('flavNota').hidden = true;
+        flavQtdKg = true; flavQtdSet(peso);
+        document.getElementById('flavQtdLabel').textContent = 'Peso (pode ajustar de 100 em 100 g, mínimo 300 g)';
       });
       grpTam.appendChild(tb);
     });
@@ -845,11 +872,10 @@ body.cart-pad { padding-bottom: 90px; }
         return;
       }
       var g3 = flavCurrent.grupo, n3 = flavCurrent.nome, u3 = flavCurrent.un, s3 = flavCurrent.sab, t3 = flavCurrent.tam;
-      var peso3 = TAM_EST_PESO[t3];
       var id3 = g3 + '|' + n3 + '|' + s3 + '|' + t3;
       var ex3 = cart.filter(function (l) { return l.id === id3; })[0];
-      if (ex3) ex3.q = +(ex3.q + flavQtd).toFixed(3);
-      else cart.push({ id: id3, nome: n3, grupo: g3, un: u3, preco: flavCurrent.preco, precos: null, q: flavQtd, sab: s3, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: true, tam: '', pesoTam: peso3, pesoTamLabel: 'aprox. ' + TAM_EST_BIG[t3] });
+      if (ex3) ex3.pesoTam = +(ex3.pesoTam + flavQtd).toFixed(2);
+      else cart.push({ id: id3, nome: n3, grupo: g3, un: u3, preco: flavCurrent.preco, precos: null, q: 1, sab: s3, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: true, tam: '', pesoTam: flavQtd });
       save(); render();
       mostrarConfirmacao();
       return;
@@ -863,10 +889,10 @@ body.cart-pad { padding-bottom: 90px; }
       var g2 = flavCurrent.grupo, n2 = flavCurrent.nome, u2 = flavCurrent.un, s2 = flavCurrent.sab;
       var precoFinal2 = (flavCurrent.precos && flavCurrent.precos.hasOwnProperty(s2)) ? flavCurrent.precos[s2] : flavCurrent.preco;
       var id2 = g2 + '|' + n2 + '|' + s2;
-      var baseQ2 = (u2 === 'kg' ? 0.5 : 1);
+      var amt2 = flavQtd; // kg: ja e o peso (min 300 g); demais: contagem de unidades
       var ex2 = cart.filter(function (l) { return l.id === id2; })[0];
-      if (ex2) ex2.q = +(ex2.q + baseQ2 * flavQtd).toFixed(3);
-      else cart.push({ id: id2, nome: n2, grupo: g2, un: u2, preco: precoFinal2, precos: flavCurrent.precos, q: baseQ2 * flavQtd, sab: s2, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: false, tam: '' });
+      if (ex2) ex2.q = +(ex2.q + amt2).toFixed(3);
+      else cart.push({ id: id2, nome: n2, grupo: g2, un: u2, preco: precoFinal2, precos: flavCurrent.precos, q: amt2, sab: s2, sabores: flavCurrent.sabores, rot: flavCurrent.rot, m100: false, est: false, tam: '' });
       save(); render();
       mostrarConfirmacao();
       return;
@@ -878,11 +904,10 @@ body.cart-pad { padding-bottom: 90px; }
         return;
       }
       var g4 = flavCurrent.grupo, n4 = flavCurrent.nome, u4 = flavCurrent.un, t4 = flavCurrent.tam;
-      var peso4 = TAM_EST_PESO[t4];
       var id4 = g4 + '|' + n4 + '||' + t4;
       var ex4 = cart.filter(function (l) { return l.id === id4; })[0];
-      if (ex4) ex4.q = +(ex4.q + flavQtd).toFixed(3);
-      else cart.push({ id: id4, nome: n4, grupo: g4, un: u4, preco: flavCurrent.preco, precos: null, q: flavQtd, sab: '', sabores: [], rot: 'o sabor', m100: false, est: true, tam: '', pesoTam: peso4, pesoTamLabel: 'aprox. ' + TAM_EST_BIG[t4] });
+      if (ex4) ex4.pesoTam = +(ex4.pesoTam + flavQtd).toFixed(2);
+      else cart.push({ id: id4, nome: n4, grupo: g4, un: u4, preco: flavCurrent.preco, precos: null, q: 1, sab: '', sabores: [], rot: 'o sabor', m100: false, est: true, tam: '', pesoTam: flavQtd });
       save(); render();
       mostrarConfirmacao();
       return;
@@ -890,10 +915,10 @@ body.cart-pad { padding-bottom: 90px; }
     if (flavCurrent.mode === 'simples') {
       var g5 = flavCurrent.grupo, n5 = flavCurrent.nome, u5 = flavCurrent.un, s5 = flavCurrent.sab || '';
       var id5 = g5 + '|' + n5 + '|' + s5;
-      var baseQ5 = u5 === 'doce' ? 50 : (u5 === 'kg' ? 0.5 : 1);
+      var amt5 = u5 === 'doce' ? (50 * flavQtd) : flavQtd; // kg: flavQtd ja e o peso (min 300 g)
       var ex5 = cart.filter(function (l) { return l.id === id5; })[0];
-      if (ex5) ex5.q = +(ex5.q + baseQ5 * flavQtd).toFixed(3);
-      else cart.push({ id: id5, nome: n5, grupo: g5, un: u5, preco: flavCurrent.preco, precos: null, q: baseQ5 * flavQtd, sab: s5, sabores: flavCurrent.sabores || [], rot: flavCurrent.rot || 'o sabor', m100: !!flavCurrent.m100, est: false, tam: '' });
+      if (ex5) ex5.q = +(ex5.q + amt5).toFixed(3);
+      else cart.push({ id: id5, nome: n5, grupo: g5, un: u5, preco: flavCurrent.preco, precos: null, q: amt5, sab: s5, sabores: flavCurrent.sabores || [], rot: flavCurrent.rot || 'o sabor', m100: !!flavCurrent.m100, est: false, tam: '' });
       save(); render();
       mostrarConfirmacao();
       return;
@@ -946,7 +971,7 @@ body.cart-pad { padding-bottom: 90px; }
       li.innerHTML = '<div class="cs-l1"><div><div class="cs-nome"></div><div class="cs-grp"></div></div><div class="cs-sub">' + subTxt(l) + '</div></div>' +
         '<div class="cs-l2"><span class="cs-step"><button type="button" data-a="-" data-i="' + i + '" aria-label="Diminuir">−</button><span>' + qtxt(l) + '</span><button type="button" data-a="+" data-i="' + i + '" aria-label="Aumentar">+</button></span>' + sel +
         '<button type="button" class="cs-rm" data-a="x" data-i="' + i + '">Remover</button></div>';
-      li.querySelector('.cs-nome').textContent = l.nome + (l.pesoTamLabel ? ' (' + l.pesoTamLabel + ')' : '');
+      li.querySelector('.cs-nome').textContent = l.nome + (l.pesoTam ? ' (aprox. ' + pesoTxt(l.pesoTam) + ')' : '');
       li.querySelector('.cs-grp').textContent = fixo(l) ? l.grupo + ' · ' + GRUPOS_FIXOS[l.grupo].tamR[l.tam].slice(-1)[0] + (l.tam === 'combinar' ? ' · valor a combinar' : ' · preço fechado') : l.grupo + ' · ' + brl(l.preco) + '/' + uLbl(l) + (est(l) ? ' · valor final após o preparo' : '') + (l.un === 'doce' ? (cons(l) ? ' · abaixo de 50 un, valor a consultar' : ' · preço a partir de 50 un') : '');
       ul.appendChild(li);
     });
@@ -982,7 +1007,7 @@ body.cart-pad { padding-bottom: 90px; }
     var v = function (id) { return document.getElementById(id).value.trim(); };
     var modo = document.querySelector('input[name=csModo]:checked').value;
     var linhas = cart.map(function (l) {
-      return '• ' + qtxt(l) + (fixo(l) ? ' tamanho ' + GRUPOS_FIXOS[l.grupo].big[l.tam] + ' (' + parensTxt(l.grupo, l.tam) + ')' : (l.un === 'bolo' ? ' tamanho ' + l.tam + ' (aprox. ' + String(TAM[l.tam]).replace('.', ',') + ' kg)' : (l.pesoTam ? ' tamanho ' + l.pesoTamLabel : ''))) + ' — ' + l.grupo + ': ' + l.nome + (l.sab ? ' (' + l.sab + ')' : '') + ' — ' + (cons(l) ? 'valor a consultar' : (est(l) ? 'aprox. ' : '') + brl(sub(l)));
+      return '• ' + qtxt(l) + (fixo(l) ? ' tamanho ' + GRUPOS_FIXOS[l.grupo].big[l.tam] + ' (' + parensTxt(l.grupo, l.tam) + ')' : (l.un === 'bolo' ? ' tamanho ' + l.tam + ' (aprox. ' + String(TAM[l.tam]).replace('.', ',') + ' kg)' : (l.pesoTam ? ' tamanho aprox. ' + pesoTxt(l.pesoTam) : ''))) + ' — ' + l.grupo + ': ' + l.nome + (l.sab ? ' (' + l.sab + ')' : '') + ' — ' + (cons(l) ? 'valor a consultar' : (est(l) ? 'aprox. ' : '') + brl(sub(l)));
     });
     var he = cart.some(est);
     var msg = 'Olá! Gostaria de fazer uma encomenda:\n\n' + linhas.join('\n') + '\n\n' + (he ? 'Total estimado: ' : 'Total: ') + brl(total()) + (cart.some(cons) ? ' + itens a consultar' : '') + (he ? '\nItens vendidos por quilo têm o valor final calculado após o preparo.' : '') + (minFalta() ? '\nO pedido de docinhos e salgados ficou abaixo do mínimo de R$ 100,00. Gostaria de combinar.' : '') +
