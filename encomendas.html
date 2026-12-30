@@ -435,6 +435,7 @@ body.cart-pad { padding-bottom: 90px; }
   <div class="add-tam" id="flavTamBox" role="group"></div>
     <p class="add-nota" id="flavNota" role="status" hidden></p>
   <div class="flav-qtd" id="flavQtdBox"><span class="flav-qtd-label" id="flavQtdLabel">Quantidade</span><span class="cs-step"><button type="button" id="flavQtdMenos" aria-label="Diminuir quantidade">−</button><span id="flavQtdNum">1</span><button type="button" id="flavQtdMais" aria-label="Aumentar quantidade">+</button></span></div>
+  <p class="flav-qtd-preco" id="flavQtdPreco" hidden style="margin:6px 0 0;color:var(--muted);font-size:13px;"></p>
   <button class="cs-send" id="flavAdd" type="button">+ Adicionar ao pedido</button>
   <div class="flav-cart-mini" id="flavCartMini">
     <h4>Seu pedido até agora</h4>
@@ -463,6 +464,18 @@ body.cart-pad { padding-bottom: 90px; }
       flavQtd = Math.max(1, Math.min(20, v));
       document.getElementById('flavQtdNum').textContent = String(flavQtd);
     }
+    atualizaPrecoEstimado();
+  }
+  function precoAtualKg() {
+    if (!flavCurrent) return 0;
+    if (flavCurrent.mode === 'sab' && flavCurrent.precos && flavCurrent.sab && flavCurrent.precos.hasOwnProperty(flavCurrent.sab)) return flavCurrent.precos[flavCurrent.sab];
+    return flavCurrent.preco || 0;
+  }
+  function atualizaPrecoEstimado() {
+    var elP = document.getElementById('flavQtdPreco');
+    if (!elP) return;
+    if (flavQtdKg) { elP.hidden = false; elP.textContent = 'Valor estimado: ≈ ' + brl(precoAtualKg() * flavQtd); }
+    else { elP.hidden = true; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function num(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0; }
@@ -718,6 +731,7 @@ body.cart-pad { padding-bottom: 90px; }
     tamBox2.innerHTML = ''; tamBox2.hidden = true; tamBox2.classList.remove('falta');
     document.getElementById('flavNota').hidden = true;
     flavCurrent = { mode: 'simples', grupo: grupo, nome: nome, un: un, preco: precoKg, sab: sab, sabores: sabores, rot: rot, m100: m100 };
+    atualizaPrecoEstimado();
     flavOv.classList.add('on'); flavSheet.classList.add('on');
   }
   function abrirFlav(grupo, nome, precoKg, desc, imgSrc) {
@@ -759,6 +773,7 @@ body.cart-pad { padding-bottom: 90px; }
     tamBox2.setAttribute('aria-label', 'Escolha o tamanho aproximado de ' + nome);
     tamBox2.style.gridTemplateColumns = 'repeat(' + tamCols(TAM_EST_ORDER.length) + ', 1fr)';
     flavCurrent = { mode: 'tamest', grupo: grupo, nome: nome, un: un, preco: precoKg, tam: '' };
+    atualizaPrecoEstimado();
     TAM_EST_ORDER.forEach(function (t) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
       var peso = TAM_EST_PESO[t];
@@ -792,6 +807,7 @@ body.cart-pad { padding-bottom: 90px; }
     box.setAttribute('aria-label', 'Escolha ' + rot + ' de ' + nome);
     box.style.gridTemplateColumns = 'repeat(' + tamCols(sabores.length) + ', 1fr)';
     flavCurrent = { mode: 'sab', grupo: grupo, nome: nome, un: un, sab: '', sabores: sabores, precos: precoMap || null, preco: precoKg, rot: rot };
+    atualizaPrecoEstimado();
     sabores.forEach(function (s) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
       var pv = precoMap ? precoMap[s] : precoKg;
@@ -800,6 +816,7 @@ body.cart-pad { padding-bottom: 90px; }
         flavCurrent.sab = s; box.classList.remove('falta');
         box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === tb ? 'true' : 'false'); });
         document.getElementById('flavNota').hidden = true;
+        atualizaPrecoEstimado();
       });
       box.appendChild(tb);
     });
@@ -821,6 +838,7 @@ body.cart-pad { padding-bottom: 90px; }
     box.innerHTML = ''; box.classList.remove('falta');
     box.setAttribute('aria-label', 'Escolha ' + rot + ' e o tamanho de ' + nome);
     flavCurrent = { mode: 'opctam', grupo: grupo, nome: nome, un: un, sab: '', sabores: sabores, preco: precoKg, rot: rot, tam: '' };
+    atualizaPrecoEstimado();
     var labSab = document.createElement('p'); labSab.className = 'add-tam-label'; labSab.textContent = 'Escolha ' + rot + ':';
     box.appendChild(labSab);
     var grpSab = document.createElement('div'); grpSab.className = 'add-tam'; grpSab.setAttribute('role', 'group');
